@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Luna's colors -->
     <color name="luna_background">#0A0A0A</color>
     <color name="luna_surface">#1A1A1A</color>
     <color name="luna_primary">#FF006E</color>
@@ -8,4 +9,8 @@
     <color name="luna_text">#FFFFFF</color>
     <color name="luna_text_secondary">#B0B0B0</color>
     <color name="luna_accent">#FF4DA6</color>
+
+    <!-- The app needs these too! -->
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
 </resources>
