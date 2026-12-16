@@ -1,8 +1,8 @@
 package com.newoether.agora.data
 
-const val DEFAULT_SUBAGENT_MAX_TOTAL = 16
-const val DEFAULT_SUBAGENT_MAX_CONCURRENT = 4
-val SUBAGENT_MAX_TOTAL_RANGE = 1..16
+const val DEFAULT_SUBAGENT_MAX_TOTAL = 64
+const val DEFAULT_SUBAGENT_MAX_CONCURRENT = 16
+val SUBAGENT_MAX_TOTAL_RANGE = 1..64
 val SUBAGENT_MAX_CONCURRENT_RANGE = 1..16
 
 /** Missing values use defaults; every explicit integer clamps to a positive supported limit. */
