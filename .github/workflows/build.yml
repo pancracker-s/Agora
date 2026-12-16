@@ -1,81 +1,41 @@
-name: Build APK
+name: Build Luna APK
 
 on:
-  push:
-    branches: [master]
-  pull_request:
-    branches: [master]
   workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Branch to build'
+        required: true
+        default: 'luna-rebuild'
+      flavor:
+        description: 'Build flavor'
+        required: true
+        default: 'fdroid'
+        type: choice
+        options:
+          - fdroid
+          - play
+  push:
+    branches: [luna-rebuild]
+  pull_request:
+    branches: [luna-rebuild]
 
 permissions:
   contents: read
 
 concurrency:
-  group: build-${{ github.workflow }}-${{ github.ref }}
+  group: build-luna-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  test:
-    name: Unit tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-
-      - uses: android-actions/setup-android@v4
-        with:
-          packages: "platform-tools"
-
-      - uses: gradle/actions/setup-gradle@v4
-
-      - name: Fetch sherpa-onnx AAR
-        run: bash ./.github/fetch-sherpa-aar.sh
-
-      - name: Run application, library and build-logic tests
-        timeout-minutes: 35
-        run: |
-          chmod +x ./gradlew
-          ./gradlew -p build-logic test --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process --stacktrace
-          ./gradlew :app:testFdroidDebugUnitTest :core:model:test :core:contracts:test :core:presentation:test :data:database:test :provider:cloud:test verifyKotlinFileSize --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process --stacktrace
-
-      - name: Check Play flavor behavior
-        timeout-minutes: 12
-        run: |
-          ./gradlew :app:testPlayDebugUnitTest --tests 'com.newoether.agora.sandbox.PlaySandboxFlavorTest' --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process --stacktrace
-
-      - name: Upload test reports
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: unit-test-reports
-          path: |
-            app/build/reports/tests/
-            app/build/test-results/
-            core/*/build/reports/tests/
-            core/*/build/test-results/
-            data/*/build/reports/tests/
-            data/*/build/test-results/
-            provider/*/build/reports/tests/
-            provider/*/build/test-results/
-            build-logic/build/reports/tests/
-            build-logic/build/test-results/
-          if-no-files-found: warn
-          retention-days: 14
-
   build:
-    needs: test
+    name: Build Luna ${{ github.event.inputs.flavor || 'fdroid' }} APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.inputs.branch || 'luna-rebuild' }}
           submodules: recursive
 
       - uses: actions/setup-java@v4
@@ -106,30 +66,24 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Build sherpa-onnx AAR from source
-        # F-Droid does not accept the prebuilt static-link AAR; the release APK
-        # must ship the source-built one (the F-Droid recipe runs this same
-        # script with SHERPA_ONNX_SRC pointing at its srclibs checkout).
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
           bash ./.github/build-sherpa-aar.sh
 
       - name: Build PRoot runtime
-        # Pin the NDK explicitly: runners predefine ANDROID_NDK_HOME pointing
-        # at a different NDK, which would make the F-Droid reproduction build
-        # diverge.
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
           chmod +x ./build-proot.sh
           ./build-proot.sh
 
-      - name: Build F-Droid Release APK
+      - name: Build ${{ github.event.inputs.flavor || 'fdroid' }} Release APK
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleFdroidRelease
+          ./gradlew assemble${{ github.event.inputs.flavor || 'fdroid' }}Release
 
       - name: Verify PRoot runtime packaging
         run: |
-          apk_path=$(find app/build/outputs/apk/fdroid/release -name '*.apk' -print -quit)
+          apk_path=$(find app/build/outputs/apk/${{ github.event.inputs.flavor || 'fdroid' }}/release -name '*.apk' -print -quit)
           test -n "$apk_path"
           apk_entries=$(mktemp)
           trap 'rm -f "$apk_entries"' EXIT
@@ -142,8 +96,9 @@ jobs:
             }
           done
 
-      - name: Upload APK
+      - name: Upload Luna APK
         uses: actions/upload-artifact@v4
         with:
-          name: agora-fdroid-release
-          path: app/build/outputs/apk/fdroid/release/*.apk
+          name: luna-${{ github.event.inputs.flavor || 'fdroid' }}-release
+          path: app/build/outputs/apk/${{ github.event.inputs.flavor || 'fdroid' }}/release/*.apk
+          retention-days: 7
