@@ -21,6 +21,11 @@ internal val LOCAL_KV_CACHE_TYPES = listOf(
     com.newoether.agora.util.Constants.KV_CACHE_TYPE_Q4_0,
 )
 
+internal const val DEFAULT_SUBAGENT_MAX_TOTAL = 64
+internal const val DEFAULT_SUBAGENT_MAX_CONCURRENT = 16
+internal val SUBAGENT_MAX_TOTAL_PRESETS = intArrayOf(1, 2, 4, 8, 16, 32, 64)
+internal val SUBAGENT_MAX_CONCURRENT_PRESETS = intArrayOf(1, 2, 4, 8, 16)
+
 internal fun normalizeLocalModelIdleRetentionMinutes(value: Int?): Int =
     value?.takeIf { it in LOCAL_MODEL_IDLE_RETENTION_PRESETS }
         ?: DEFAULT_LOCAL_MODEL_IDLE_RETENTION_MINUTES
@@ -30,6 +35,12 @@ internal fun normalizeLocalInferenceThreads(value: Int?): Int =
 
 internal fun normalizeLocalKvCacheType(value: String?): String =
     value?.takeIf { it in LOCAL_KV_CACHE_TYPES } ?: DEFAULT_LOCAL_KV_CACHE_TYPE
+
+internal fun normalizeSubagentMaxTotal(value: Int?): Int =
+    value?.takeIf { it in SUBAGENT_MAX_TOTAL_PRESETS } ?: DEFAULT_SUBAGENT_MAX_TOTAL
+
+internal fun normalizeSubagentMaxConcurrent(value: Int?): Int =
+    value?.takeIf { it in SUBAGENT_MAX_CONCURRENT_PRESETS } ?: DEFAULT_SUBAGENT_MAX_CONCURRENT
 
 internal fun migrateUnmodifiedBuiltInDefault(
     prompts: List<SystemPromptEntry>,
@@ -56,4 +67,3 @@ internal fun migrateUnmodifiedBuiltInDefault(
         }
     }
 }
-
