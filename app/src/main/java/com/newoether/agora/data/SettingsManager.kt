@@ -203,9 +203,9 @@ class SettingsManager(internal val context: Context) {
     val todoEnabled: Flow<Boolean> = context.dataStore.data.map { it[TODO_ENABLED] ?: true }
     val subagentToolsEnabled: Flow<Boolean> = context.dataStore.data.map { it[SUBAGENT_TOOLS_ENABLED] ?: false }
     val subagentDeleteEnabled: Flow<Boolean> = context.dataStore.data.map { it[SUBAGENT_DELETE_ENABLED] ?: false }
-    val subagentMaxTotal: Flow<Int> = context.dataStore.data.map { normalizeSubagentMaxTotal(it[SUBAGENT_MAX_TOTAL]) }
+    val subagentMaxTotal: Flow<Int> = context.dataStore.data.map { SubagentLimits.normalizeSubagentMaxTotal(it[SUBAGENT_MAX_TOTAL]) }
     val subagentMaxConcurrent: Flow<Int> = context.dataStore.data.map {
-        normalizeSubagentMaxConcurrent(it[SUBAGENT_MAX_CONCURRENT], normalizeSubagentMaxTotal(it[SUBAGENT_MAX_TOTAL]))
+        SubagentLimits.normalizeSubagentMaxConcurrent(it[SUBAGENT_MAX_CONCURRENT], SubagentLimits.normalizeSubagentMaxTotal(it[SUBAGENT_MAX_TOTAL]))
     }
     val subagentCapsuleDisplayMode: Flow<String> = context.dataStore.data.map {
         SubagentCapsuleDisplayModes.normalize(it[SUBAGENT_CAPSULE_DISPLAY_MODE])
@@ -264,7 +264,7 @@ class SettingsManager(internal val context: Context) {
     val ratingPromptDismissed: Flow<Boolean> = context.dataStore.data.map { it[RATING_PROMPT_DISMISSED] ?: false }
     val totalMessagesSent: Flow<Int> = context.dataStore.data.map { it[TOTAL_MESSAGES_SENT] ?: 0 }
 
-    // ── Auto Backup ───────────────────────────────────────────
+    // —— Auto Backup ——————————————————————————————————
     val autoBackupEnabled: Flow<Boolean> = backupPreferenceStore.autoBackupEnabled
     val autoBackupPeriodHours: Flow<Int> = backupPreferenceStore.autoBackupPeriodHours
     val autoBackupCategories: Flow<String> = backupPreferenceStore.autoBackupCategories
@@ -666,11 +666,11 @@ class SettingsManager(internal val context: Context) {
     suspend fun saveSubagentMaxConcurrent(value: Int) = saveSubagentLimits(maxConcurrent = value)
     internal suspend fun saveSubagentLimits(maxTotal: Int? = null, maxConcurrent: Int? = null) {
         context.dataStore.edit { prefs ->
-            val previousTotal = normalizeSubagentMaxTotal(prefs[SUBAGENT_MAX_TOTAL])
-            val total = normalizeSubagentMaxTotal(maxTotal ?: previousTotal)
-            val concurrent = maxConcurrent ?: normalizeSubagentMaxConcurrent(prefs[SUBAGENT_MAX_CONCURRENT], previousTotal)
+            val previousTotal = SubagentLimits.normalizeSubagentMaxTotal(prefs[SUBAGENT_MAX_TOTAL])
+            val total = SubagentLimits.normalizeSubagentMaxTotal(maxTotal ?: previousTotal)
+            val concurrent = maxConcurrent ?: SubagentLimits.normalizeSubagentMaxConcurrent(prefs[SUBAGENT_MAX_CONCURRENT], previousTotal)
             prefs[SUBAGENT_MAX_TOTAL] = total
-            prefs[SUBAGENT_MAX_CONCURRENT] = normalizeSubagentMaxConcurrent(concurrent, total)
+            prefs[SUBAGENT_MAX_CONCURRENT] = SubagentLimits.normalizeSubagentMaxConcurrent(concurrent, total)
         }
     }
     suspend fun saveSubagentCapsuleDisplayMode(mode: String) {
@@ -770,7 +770,7 @@ class SettingsManager(internal val context: Context) {
         context.dataStore.edit { it[TOTAL_MESSAGES_SENT] = (it[TOTAL_MESSAGES_SENT] ?: 0) + 1 }
     }
 
-    // ── Auto Backup ───────────────────────────────────────────
+    // —— Auto Backup ———————————————————————————
     suspend fun saveAutoBackupEnabled(enabled: Boolean) = backupPreferenceStore.saveAutoBackupEnabled(enabled)
     suspend fun saveAutoBackupPeriodHours(hours: Int) = backupPreferenceStore.saveAutoBackupPeriodHours(hours)
     suspend fun saveAutoBackupCategories(categories: String) = backupPreferenceStore.saveAutoBackupCategories(categories)
